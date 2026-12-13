@@ -1,7 +1,7 @@
 window.GALERIA = {
   titulo: "Memes de Kytaaaaa",
-  canal: "kytaaaaa",                  // nombre del canal en Twitch
-  recompensa: "Meme personalizado",   // igual que en config.js
+  canal: "kytaaaaa",
+  recompensa: "Memes",
   separador: "//",
   mayusculas: true,
   maxCaracteresLinea: 80,
