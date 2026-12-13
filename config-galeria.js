@@ -1,7 +1,7 @@
 window.GALERIA = {
   titulo: "Memes de Kytaaaaa",
   canal: "kytaaaaa",
-  recompensa: "Memes",
+  recompensa: "Meme",
   separador: "//",
   mayusculas: true,
   maxCaracteresLinea: 80,
