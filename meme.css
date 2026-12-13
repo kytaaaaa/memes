@@ -1,0 +1,48 @@
+/* Estilo del meme (lo usan overlay.html y la vista previa de configurar.html) */
+.meme {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0;
+  transform: scale(0.6) rotate(-4deg);
+  transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.meme.visible { opacity: 1; transform: none; }
+.meme.saliendo {
+  opacity: 0;
+  transform: scale(0.85) translateY(40px);
+  transition: opacity 0.4s ease, transform 0.4s ease-in;
+}
+.meme-marco {
+  position: relative;
+  line-height: 0;
+  filter: drop-shadow(0 10px 28px rgba(0, 0, 0, 0.55));
+}
+.meme-marco img { display: block; border-radius: 6px; }
+.meme-texto {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  text-align: center;
+  font-family: Impact, "Anton", "Haettenschweiler", "Arial Black", sans-serif;
+  font-weight: 400;
+  line-height: 1.05;
+  color: #fff;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+  /* contorno negro clásico */
+  text-shadow:
+    0.06em 0 0 #000, -0.06em 0 0 #000, 0 0.06em 0 #000, 0 -0.06em 0 #000,
+    0.045em 0.045em 0 #000, -0.045em 0.045em 0 #000, 0.045em -0.045em 0 #000, -0.045em -0.045em 0 #000;
+}
+.meme-texto.arriba { top: 3%; }
+.meme-texto.abajo { bottom: 3%; }
+.meme-usuario {
+  margin-top: 12px;
+  line-height: 1.2;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(20, 10, 40, 0.75);
+  color: #fff;
+  font: 600 20px "Segoe UI", system-ui, sans-serif;
+}

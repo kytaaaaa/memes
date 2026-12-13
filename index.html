@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memes del canal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
+<link rel="stylesheet" href="meme.css">
+<style>
+  :root {
+    --fondo: #0d0a14; --tarjeta: #1a1426; --borde: #2c2340; --texto: #f3effa; --suave: #a89cc0;
+    --morado: #9147ff; --rosa: #ff4d9d; --amarillo: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  a { color: inherit; }
+
+  header {
+    padding: 48px 20px 36px; text-align: center;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(145,71,255,.45), transparent 55%),
+      radial-gradient(circle at 85% 20%, rgba(255,77,157,.35), transparent 50%);
+  }
+  header h1 {
+    margin: 0; font: 400 clamp(40px, 8vw, 76px)/1 Impact, "Anton", "Arial Black", sans-serif; letter-spacing: .02em;
+    color: #fff; text-shadow: 0 4px 0 #000, 0 0 40px rgba(145,71,255,.6);
+  }
+  header p { margin: 12px auto 0; max-width: 640px; color: var(--suave); font-size: 18px; }
+  .pasos { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+  .paso { background: rgba(255,255,255,.06); border: 1px solid var(--borde); border-radius: 999px; padding: 8px 16px; font-size: 15px; }
+  .paso b { color: var(--amarillo); margin-right: 4px; }
+  .formato {
+    display: inline-block; margin-top: 18px; padding: 10px 18px; border-radius: 12px;
+    background: #000; border: 1px dashed var(--morado); font: 600 17px Consolas, monospace; color: var(--amarillo);
+  }
+  .btn-canal {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; margin-left: 8px; padding: 10px 18px;
+    border-radius: 12px; background: var(--morado); color: #fff; text-decoration: none; font-weight: 700;
+  }
+
+  .barra {
+    position: sticky; top: 0; z-index: 5; padding: 12px 20px;
+    background: rgba(13,10,20,.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--borde);
+  }
+  .barra-in { max-width: 1200px; margin: 0 auto; display: flex; gap: 12px; align-items: center; }
+  .barra input {
+    flex: 1; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; color: var(--texto);
+    padding: 12px 16px; font: inherit; font-size: 17px;
+  }
+  .barra input:focus { outline: 2px solid var(--morado); border-color: transparent; }
+  .contador { color: var(--suave); white-space: nowrap; font-size: 14px; }
+
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 20px 80px; }
+  .grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+  .carta {
+    position: relative; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; overflow: hidden;
+    cursor: pointer; transition: transform .15s, border-color .15s, box-shadow .15s; text-align: left; padding: 0; color: inherit; font: inherit;
+  }
+  .carta:hover, .carta:focus-visible { transform: translateY(-3px); border-color: var(--morado); box-shadow: 0 10px 30px rgba(145,71,255,.25); outline: none; }
+  .carta img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #221a33; }
+  .num {
+    position: absolute; top: 8px; left: 8px; padding: 2px 10px; border-radius: 8px; background: rgba(0,0,0,.8);
+    font: 400 22px Impact, "Anton", "Arial Black", sans-serif; color: var(--amarillo); letter-spacing: .03em;
+  }
+  .alias { padding: 8px 10px; font-size: 13px; color: var(--suave); min-height: 36px; }
+  .vacio { text-align: center; color: var(--suave); padding: 60px 20px; grid-column: 1 / -1; }
+
+  /* editor */
+  dialog {
+    width: min(980px, 96vw); max-height: 94vh; padding: 0; border: 1px solid var(--borde); border-radius: 18px;
+    background: var(--tarjeta); color: var(--texto);
+  }
+  dialog::backdrop { background: rgba(5,3,10,.8); backdrop-filter: blur(4px); }
+  .editor { display: grid; grid-template-columns: 1.3fr 1fr; }
+  .vista {
+    display: flex; align-items: center; justify-content: center; padding: 24px; min-height: 360px;
+    background: repeating-conic-gradient(#231b33 0 25%, #1d162b 0 50%) 0 0 / 26px 26px;
+  }
+  .vista .meme { opacity: 1; transform: none; }
+  .panel { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+  .panel h2 { margin: 0; font: 400 34px Impact, "Anton", "Arial Black", sans-serif; color: var(--amarillo); }
+  .panel label { font-size: 13px; color: var(--suave); margin-bottom: -6px; }
+  .panel input {
+    background: #0d0a14; border: 1px solid var(--borde); border-radius: 10px; color: var(--texto); padding: 11px 13px; font: inherit;
+  }
+  .panel input:focus { outline: 2px solid var(--morado); border-color: transparent; }
+  .resultado {
+    background: #000; border-radius: 10px; padding: 12px; font: 15px Consolas, monospace; color: var(--amarillo);
+    word-break: break-word; min-height: 46px;
+  }
+  .largo { font-size: 12px; color: var(--suave); text-align: right; margin-top: -8px; }
+  .largo.mal { color: #ff6b6b; }
+  .acciones { display: flex; gap: 10px; flex-wrap: wrap; }
+  .acciones button, .acciones a {
+    flex: 1; border: 0; border-radius: 12px; padding: 13px 16px; font: 700 16px inherit; cursor: pointer; text-align: center; text-decoration: none;
+  }
+  .copiar { background: linear-gradient(90deg, var(--morado), var(--rosa)); color: #fff; }
+  .ir { background: #2c2340; color: #fff; }
+  .cerrar { position: absolute; top: 10px; right: 12px; background: rgba(0,0,0,.6); color: #fff; border: 0; border-radius: 50%; width: 36px; height: 36px; font-size: 20px; cursor: pointer; }
+  .tip { font-size: 13px; color: var(--suave); }
+
+  .aviso {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 120px); transition: transform .3s;
+    background: #00c853; color: #032; font-weight: 700; padding: 12px 22px; border-radius: 999px; z-index: 50;
+  }
+  .aviso.ver { transform: translate(-50%, 0); }
+  .error { background: #3a1020; border: 1px solid #ff4d6d; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; }
+
+  @media (max-width: 760px) {
+    .editor { grid-template-columns: 1fr; }
+    .vista { min-height: 240px; padding: 14px; }
+    .grilla { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+    header { padding: 32px 16px 26px; }
+    .contador { display: none; }
+    .barra { padding: 10px 14px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo">MEMES DEL CANAL</h1>
+  <p>Elige un meme, escribe tu texto y míralo aparecer en pantalla durante el stream.</p>
+  <div class="pasos">
+    <span class="paso"><b>1</b>Elige un meme</span>
+    <span class="paso"><b>2</b>Escribe tu texto</span>
+    <span class="paso"><b>3</b>Copia y canjea <span id="nombreRecompensa"></span></span>
+  </div>
+  <div>
+    <span class="formato" id="formato">número // texto arriba // texto abajo</span>
+    <a class="btn-canal" id="btnCanal" target="_blank" rel="noopener" hidden>Ir al stream ↗</a>
+  </div>
+</header>
+
+<div class="barra">
+  <div class="barra-in">
+    <input id="buscar" type="search" placeholder="Buscar por número o nombre…" autocomplete="off">
+    <span class="contador" id="contador"></span>
+  </div>
+</div>
+
+<main>
+  <div id="errores"></div>
+  <div class="grilla" id="grilla"><div class="vacio">Cargando memes…</div></div>
+</main>
+
+<dialog id="dlg">
+  <button class="cerrar" id="cerrar" aria-label="Cerrar">×</button>
+  <div class="editor">
+    <div class="vista" id="vista"></div>
+    <div class="panel">
+      <h2 id="dlgNum">#000</h2>
+      <label for="tArriba">Texto de arriba</label>
+      <input id="tArriba" maxlength="80" placeholder="(opcional)">
+      <label for="tAbajo">Texto de abajo</label>
+      <input id="tAbajo" maxlength="80" placeholder="(opcional)">
+      <label>Esto es lo que pegas en el canje:</label>
+      <div class="resultado" id="resultado"></div>
+      <div class="largo" id="largo"></div>
+      <div class="acciones">
+        <button class="copiar" id="copiar">📋 Copiar</button>
+        <a class="ir" id="irCanal" target="_blank" rel="noopener" hidden>Ir al stream ↗</a>
+      </div>
+      <div class="tip">En Twitch: botón de puntos del canal → <b id="tipRecompensa"></b> → pega el texto → Canjear.</div>
+    </div>
+  </div>
+</dialog>
+
+<div class="aviso" id="aviso">✔ Copiado. ¡Pégalo en el canje!</div>
+
+<script src="config-galeria.js"></script>
+<script src="memes/memes.js" onerror="window.MEMES = window.MEMES || []"></script>
+<script src="nucleo.js"></script>
+<script>
+"use strict";
+const N = window.Nucleo;
+const G = Object.assign({ titulo: "Memes del canal", separador: "//", mayusculas: true, maxCaracteresLinea: 80, recompensa: "Meme personalizado" }, window.GALERIA || {});
+const SEP = G.separador;
+const $ = (id) => document.getElementById(id);
+let memes = [];
+
+// ---------- Encabezado ----------
+document.title = G.titulo;
+$("titulo").textContent = G.titulo.toUpperCase();
+$("nombreRecompensa").textContent = "«" + G.recompensa + "»";
+$("tipRecompensa").textContent = "«" + G.recompensa + "»";
+$("formato").textContent = "número " + SEP + " texto arriba " + SEP + " texto abajo";
+if (G.canal) {
+  const url = "https://www.twitch.tv/" + encodeURIComponent(G.canal);
+  for (const id of ["btnCanal", "irCanal"]) { $(id).href = url; $(id).hidden = false; }
+}
+
+// ---------- Lista ----------
+const esNum = (s) => /^\d+$/.test(String(s).trim());
+function ordenar(a, b) {
+  if (esNum(a.nombre) && esNum(b.nombre)) return parseInt(a.nombre, 10) - parseInt(b.nombre, 10);
+  if (esNum(a.nombre) !== esNum(b.nombre)) return esNum(a.nombre) ? -1 : 1;
+  return a.nombre.localeCompare(b.nombre, "es");
+}
+
+async function cargar() {
+  let drive = [];
+  try { drive = await N.cargarListaDrive(G.drive); }
+  catch (e) { $("errores").innerHTML = '<div class="error"></div>'; $("errores").firstChild.textContent = "No se pudo leer la carpeta de Drive: " + e.message; }
+  memes = N.combinarListas(window.MEMES || [], drive).sort(ordenar);
+  dibujar();
+}
+
+function coincide(m, q) {
+  if (!q) return true;
+  if (esNum(q)) return esNum(m.nombre) ? String(parseInt(m.nombre, 10)).startsWith(String(parseInt(q, 10))) : false;
+  const nq = N.normalizar(q);
+  return [m.nombre].concat(m.alias || []).some((x) => N.normalizar(x).includes(nq));
+}
+
+function dibujar() {
+  const q = $("buscar").value.trim();
+  const lista = memes.filter((m) => coincide(m, q));
+  const g = $("grilla");
+  g.innerHTML = "";
+  $("contador").textContent = lista.length + " de " + memes.length + " memes";
+  if (!lista.length) {
+    g.innerHTML = '<div class="vacio">' + (memes.length ? "No hay memes con esa búsqueda." : "Todavía no hay memes cargados.") + "</div>";
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const m of lista) {
+    const b = document.createElement("button");
+    b.className = "carta";
+    const img = document.createElement("img");
+    img.loading = "lazy"; img.alt = "Meme " + m.nombre;
+    img.src = N.urlImagen(m.imagen).replace("sz=w1600", "sz=w400");
+    const num = document.createElement("span");
+    num.className = "num"; num.textContent = m.nombre;
+    const al = document.createElement("div");
+    al.className = "alias"; al.textContent = (m.alias || []).join(" · ");
+    b.append(img, num, al);
+    b.onclick = () => abrir(m);
+    frag.appendChild(b);
+  }
+  g.appendChild(frag);
+}
+
+$("buscar").addEventListener("input", dibujar);
+
+// ---------- Editor ----------
+let actual = null, textos = {}, tam = { w: 0, h: 0 };
+
+async function abrir(m) {
+  actual = m;
+  $("dlgNum").textContent = esNum(m.nombre) ? "#" + m.nombre : m.nombre.toUpperCase();
+  $("tArriba").value = ""; $("tAbajo").value = "";
+  $("tArriba").maxLength = $("tAbajo").maxLength = G.maxCaracteresLinea;
+  const vista = $("vista");
+  vista.innerHTML = "";
+  $("dlg").showModal();
+  actualizarResultado();
+  try {
+    const img = await N.cargarImagen(m.imagen);
+    if (actual !== m) return;
+    const maxW = Math.min(vista.clientWidth - 28, 600), maxH = Math.min(window.innerHeight * 0.55, 480);
+    const esc = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+    tam = { w: Math.round(img.naturalWidth * esc), h: Math.round(img.naturalHeight * esc) };
+    img.width = tam.w; img.height = tam.h;
+    const el = document.createElement("div"); el.className = "meme";
+    const marco = document.createElement("div"); marco.className = "meme-marco";
+    marco.appendChild(img);
+    textos = {};
+    for (const pos of ["arriba", "abajo"]) {
+      const t = document.createElement("div");
+      t.className = "meme-texto " + pos;
+      marco.appendChild(t);
+      textos[pos] = t;
+    }
+    el.appendChild(marco);
+    vista.appendChild(el);
+    pintarTextos();
+  } catch (e) {
+    vista.textContent = "No se pudo cargar la imagen.";
+  }
+}
+
+const mayus = (t) => (G.mayusculas ? t.toLocaleUpperCase("es") : t);
+function pintarTextos() {
+  for (const pos of ["arriba", "abajo"]) {
+    const t = textos[pos];
+    if (!t) continue;
+    t.textContent = mayus($(pos === "arriba" ? "tArriba" : "tAbajo").value.trim());
+    if (t.textContent) N.ajustarTexto(t, tam.w, tam.h);
+  }
+}
+
+function textoCanje() {
+  if (!actual) return "";
+  const a = $("tArriba").value.replace(/\s+/g, " ").trim().split(SEP).join(" ");
+  const b = $("tAbajo").value.replace(/\s+/g, " ").trim().split(SEP).join(" ");
+  // siempre 3 partes, para que el texto de arriba nunca termine abajo
+  return (actual.nombre + " " + SEP + " " + a + " " + SEP + " " + b).replace(/\s+$/, "");
+}
+
+function actualizarResultado() {
+  const t = textoCanje();
+  $("resultado").textContent = t;
+  const l = $("largo");
+  l.textContent = t.length + " / 200";
+  l.classList.toggle("mal", t.length > 200);
+}
+
+for (const id of ["tArriba", "tAbajo"]) $(id).addEventListener("input", () => { pintarTextos(); actualizarResultado(); });
+
+$("copiar").onclick = async () => {
+  const t = textoCanje();
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) {          // navegadores sin permiso de portapapeles
+    const r = document.createRange(); r.selectNodeContents($("resultado"));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand("copy");
+  }
+  const a = $("aviso");
+  a.classList.add("ver");
+  setTimeout(() => a.classList.remove("ver"), 2200);
+};
+$("cerrar").onclick = () => $("dlg").close();
+$("dlg").addEventListener("click", (e) => { if (e.target === $("dlg")) $("dlg").close(); });
+$("dlg").addEventListener("close", () => { actual = null; });
+
+cargar();
+</script>
+</body>
+</html>
