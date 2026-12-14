@@ -140,21 +140,40 @@
     do {
       const url = "https://www.googleapis.com/drive/v3/files?pageSize=1000" +
         "&q=" + encodeURIComponent("'" + drive.carpetaId + "' in parents and trashed=false and mimeType contains 'image/'") +
-        "&fields=" + encodeURIComponent("nextPageToken,files(id,name)") +
+        "&fields=" + encodeURIComponent("nextPageToken,files(id,name,description,imageMediaMetadata(width,height))") +
         "&key=" + encodeURIComponent(drive.apiKey) + (pagina ? "&pageToken=" + pagina : "");
       const r = await fetch(url);
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error("Drive: " + ((d.error && d.error.message) || "HTTP " + r.status));
       for (const f of d.files || []) {
+        const desc = N.leerDescripcion(f.description);
+        const im = f.imageMediaMetadata || {};
         lista.push({
           nombre: f.name.replace(/\.[^.]+$/, ""),
           imagen: "https://drive.google.com/thumbnail?id=" + f.id + "&sz=w1600",
           drive: true,
+          descripcion: desc.descripcion,
+          etiquetas: desc.etiquetas,
+          ancho: im.width || 0, alto: im.height || 0,
         });
       }
       pagina = d.nextPageToken || "";
     } while (pagina);
     return lista;
+  };
+
+  /* Descripción del archivo en Drive (la escribe el catálogo de memes):
+     "Drake rechaza una cosa y prefiere otra\nEtiquetas: drake, comparar"  */
+  N.leerDescripcion = function (txt) {
+    const r = { descripcion: "", etiquetas: [] };
+    const lineas = [];
+    for (const l of String(txt || "").split(/\r?\n/)) {
+      const m = l.match(/^\s*etiquetas?\s*:\s*(.*)$/i);
+      if (m) r.etiquetas.push(...m[1].split(/[,;#]+/).map((x) => x.trim()).filter(Boolean));
+      else if (l.trim()) lineas.push(l.trim());
+    }
+    r.descripcion = lineas.join(" ");
+    return r;
   };
 
   /* Junta memes.js con la lista de Drive. Una entrada de memes.js con el
@@ -206,17 +225,43 @@
   };
 
   /* Crea el meme dentro del contenedor (todavía invisible).
-     item = { meme, arriba, abajo, usuario } */
+     item = { meme, arriba, abajo, usuario }
+     Todas las imágenes quedan en un marco de proporción razonable (entre 3:4 y ~2:1):
+     si la imagen es muy alta, muy ancha o muy chica, el espacio que sobra se rellena
+     con la misma imagen difuminada, y el texto se ubica sobre el marco completo. */
   N.montarMeme = async function (contenedor, item, cfg) {
     const img = await N.cargarImagen(item.meme.imagen);
-    const escala = Math.min((cfg.anchoMax || 700) / img.naturalWidth, (cfg.altoMax || 600) / img.naturalHeight);
-    const w = Math.round(img.naturalWidth * escala), h = Math.round(img.naturalHeight * escala);
-    img.width = w; img.height = h; img.alt = "";
+    const w0 = img.naturalWidth, h0 = img.naturalHeight;
+    const AW = cfg.anchoMax || 700, AH = cfg.altoMax || 600;
+    const pMin = cfg.proporcionMin || 0.75, pMax = cfg.proporcionMax || 1.9;
+    const ampliar = cfg.maxAmpliar || 2.5;            // más que esto se ve borroso
+    const prop = Math.max(pMin, Math.min(pMax, w0 / h0));
+    let fw = Math.min(AW, AH * prop), fh = fw / prop;   // tamaño del marco
+    let esc = Math.min(fw / w0, fh / h0);               // escala de la imagen dentro del marco
+    if (esc > ampliar) {                                // imagen chica: no estirarla de más
+      const k = Math.max(ampliar / esc, Math.min(1, (cfg.anchoMin || 380) / fw));
+      fw *= k; fh *= k;
+      esc = Math.min(ampliar, Math.min(fw / w0, fh / h0));
+    }
+    fw = Math.round(fw); fh = Math.round(fh);
+    const iw = Math.round(w0 * esc), ih = Math.round(h0 * esc);
+    img.width = iw; img.height = ih; img.alt = "";
+    img.className = "meme-img";
+    img.style.left = Math.round((fw - iw) / 2) + "px";
+    img.style.top = Math.round((fh - ih) / 2) + "px";
 
     const el = document.createElement("div");
     el.className = "meme";
     const marco = document.createElement("div");
-    marco.className = "meme-marco";
+    marco.className = "meme-marco" + (cfg.bordeMeme === false ? " sin-borde" : "");
+    marco.style.width = fw + "px";
+    marco.style.height = fh + "px";
+    if (fw - iw > 4 || fh - ih > 4) {
+      const fondo = document.createElement("div");
+      fondo.className = "meme-fondo";
+      fondo.style.backgroundImage = 'url("' + img.src.replace(/"/g, "%22") + '")';
+      marco.appendChild(fondo);
+    }
     marco.appendChild(img);
 
     const textos = [];
@@ -233,11 +278,14 @@
     if (cfg.mostrarUsuario && item.usuario) {
       const u = document.createElement("div");
       u.className = "meme-usuario";
-      u.textContent = (cfg.textoUsuario || "") + item.usuario;
+      u.style.fontSize = (cfg.tamanoUsuario || 30) + "px";
+      u.style.maxWidth = Math.max(fw + 40, 360) + "px";     // nombres muy largos se cortan con "…"
+      if (cfg.textoUsuario) { const t = document.createElement("span"); t.className = "pre"; t.textContent = cfg.textoUsuario; u.appendChild(t); }
+      const n = document.createElement("b"); n.textContent = item.usuario; u.appendChild(n);
       el.appendChild(u);
     }
     contenedor.appendChild(el);
-    textos.forEach((t) => N.ajustarTexto(t, w, h));
+    textos.forEach((t) => N.ajustarTexto(t, fw, fh));
     return el;
   };
 
