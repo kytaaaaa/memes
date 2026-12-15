@@ -1,3 +1,4 @@
+// version 2026.12.14
 /* Núcleo: buscar memes, leer lo que escribió el espectador y dibujar el meme. */
 (function () {
   "use strict";
